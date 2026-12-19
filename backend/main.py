@@ -250,3 +250,38 @@ def home():
         "project": "MailProof",
         "status": "Backend is running successfully"
     }
+# Get operation history from PostgreSQL
+@app.get("/api/history")
+def get_history():
+
+    db = SessionLocal()
+
+    try:
+        records = (
+            db.query(OperationLog)
+            .order_by(OperationLog.id.desc())
+            .limit(100)
+            .all()
+        )
+
+        return [
+            {
+                "id": record.id,
+                "operation": record.operation,
+                "message_hash": record.message_hash,
+                "result": record.result,
+                "algorithm": record.algorithm,
+                "created_at": record.created_at.isoformat()
+                if record.created_at else None
+            }
+            for record in records
+        ]
+
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to retrieve operation history."
+        )
+
+    finally:
+        db.close()
